@@ -15,7 +15,7 @@ from src.vommit.errors import VommitError
 from .conftest import FakeRunner
 
 UV_BUILD_BACKEND = (
-    '[build-system]\nrequires = ["uv_build>=0.12.4,<0.13"]\n'
+    '[build-system]\nrequires = ["uv_build>=0.14.0,<0.15"]\n'
     'build-backend = "uv_build"\n'
 )
 

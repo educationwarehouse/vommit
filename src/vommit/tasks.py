@@ -693,7 +693,12 @@ def _offer_ignore(warning: ProjectWarning, config: Config, pyproject: Path) -> N
     question = f'Stop reporting "{warning.id}" for this project?'
     if not _confirm(question, yes=False, default=False):
         return
-    config.ignoring(warning.id).write_to_pyproject(pyproject)
+    # Prompt after confirmation so declining takes one keystroke. Let users
+    # leave the reason blank if they have none.
+    reason = questionary.text(
+        "Reason for ignoring this warning (optional, saved under [tool.vommit.ignore_reasons])"
+    ).unsafe_ask()
+    config.ignoring(warning.id, reason or "").write_to_pyproject(pyproject)
     rich.print(f'[blue]Added "{escape(warning.id)}" to [tool.vommit] ignore.[/blue]')
 
 

@@ -60,6 +60,10 @@ def _merge_toml_table_in_place(toml_table: t.Any, data: dict[str, t.Any]) -> Non
     for key, value in data.items():
         if value is None:
             continue
+        # Skip empty lists and tables for missing keys. This avoids adding
+        # `ignore = []` or an empty `[tool.vommit.ignore_reasons]` to every project.
+        if isinstance(value, (dict, list)) and not value and key not in toml_table:
+            continue
         if isinstance(value, dict):
             child = _ensure_toml_table(toml_table, key)
             _merge_toml_table_in_place(child, value)
@@ -402,6 +406,12 @@ class Config(InteractiveConfig, Defaultable):
     # one entry per check whether or not anyone cares about it.
     ignore: list[str] = []
 
+    # Reasons keyed by warning id, for example "the version comes from hatch-vcs,
+    # which uv_build cannot read". Use a separate table because configuraptor
+    # drops values typed as a union of list and table. Each key also silences
+    # its warning, so listing it in `ignore` is optional.
+    ignore_reasons: dict[str, str] = {}
+
     # Which file holds the version, for the rare project where more than one
     # states one (a crate with a `package.json` beside it). Read by
     # `versioning.version_source`; unset, that works it out by itself. Not
@@ -422,17 +432,26 @@ class Config(InteractiveConfig, Defaultable):
         "perf": "patch",
     }
 
-    def ignoring(self, warning_id: str) -> t.Self:
+    def ignoring(self, warning_id: str, reason: str = "") -> t.Self:
         """
-        The same config, with one more warning id silenced.
+        Silence the warning and record a nonblank reason if provided. Return self.
 
-        Assigns a new list instead of appending: the default lives on the class,
-        so appending to it would silence that warning for every config loaded
-        afterwards in this process.
+        Replace the list or table when updating it. The defaults are shared on
+        the class, so mutating them would silence the warning in later configs
+        in the same process.
         """
         if warning_id not in self.ignore:
             self.ignore = [*self.ignore, warning_id]
+        if reason := reason.strip():
+            self.ignore_reasons = {**self.ignore_reasons, warning_id: reason}
         return self
+
+    @property
+    def ignored_ids(self) -> set[str]:
+        """
+        Return the warning ids listed in `ignore` or `ignore_reasons`.
+        """
+        return {*self.ignore, *self.ignore_reasons}
 
     @property
     def active_git(self) -> GitConfig | None:

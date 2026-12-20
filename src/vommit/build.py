@@ -44,10 +44,11 @@ HATCHLING = "hatchling.build"
 # Where the uv build backend looks when the project does not say otherwise.
 DEFAULT_MODULE_ROOT = "src"
 
-# The uv_build range vommit's releases are built with. A project outside it is
-# not broken; it is on a backend version nothing here has been run against.
-RECOMMENDED_UV_BUILD_MINIMUM = "0.12.4"
-RECOMMENDED_UV_BUILD_MAXIMUM = "0.13"
+# Vommit uses this uv_build range to build its releases. Other versions are
+# untested. Starting in 0.14, uv_build uses pax tar headers for sdists. Earlier
+# versions used GNU headers. PyPI will require pax headers for all new sdist uploads.
+RECOMMENDED_UV_BUILD_MINIMUM = "0.14.0"
+RECOMMENDED_UV_BUILD_MAXIMUM = "0.15"
 RECOMMENDED_UV_BUILD_SPECIFIER = SpecifierSet(
     f">={RECOMMENDED_UV_BUILD_MINIMUM},<{RECOMMENDED_UV_BUILD_MAXIMUM}"
 )
@@ -140,7 +141,10 @@ class ProjectWarning:
 
 
 def _silence(warning_id: str) -> str:
-    return f'Add "{warning_id}" to `ignore` under [tool.vommit] to stop reporting it.'
+    return (
+        f'To silence this warning, add "{warning_id}" to `ignore` under [tool.vommit]. '
+        "You can record a reason under [tool.vommit.ignore_reasons]."
+    )
 
 
 def project_warnings(root: Path, config: Config) -> list[ProjectWarning]:
@@ -148,7 +152,7 @@ def project_warnings(root: Path, config: Config) -> list[ProjectWarning]:
     Everything wrong with this project's build configuration, minus what it has
     chosen to stop hearing about.
     """
-    ignored = set(config.ignore)
+    ignored = config.ignored_ids
     found = [*backend_warnings(root), *command_warnings(root, config)]
     return [warning for warning in found if warning.id not in ignored]
 

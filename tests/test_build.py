@@ -377,11 +377,60 @@ def test_ignored_ids_are_not_reported(tmp_path):
 
 def test_ignoring_does_not_leak_into_the_next_config():
     """
-    The default list lives on the class; appending to it would silence the
-    warning for every project configured later in the same process.
+    Verify that silencing a warning leaves the class defaults intact for later
+    projects in the same process.
     """
-    config().ignoring("hatchling-backend")
+    config().ignoring("hatchling-backend", "hatch-vcs")
     assert Config.default().ignore == []
+    assert Config.default().ignore_reasons == {}
+
+
+def test_a_reason_alone_silences_its_id(tmp_path):
+    """
+    Verify that a Hatchling warning is silenced when only `ignore_reasons`
+    lists its id and `ignore` is empty.
+    """
+    root = project(
+        tmp_path,
+        '[project]\nname = "mypkg"\nversion = "1.0.0"\n' + HATCHLING_BACKEND,
+    )
+    settled = config(build="uv build")
+    settled.ignore_reasons = {"hatchling-backend": "the version comes from hatch-vcs"}
+
+    assert project_warnings(root, settled) == []
+
+
+def test_ignoring_with_a_reason_writes_both_keys(tmp_path):
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text('[project]\nname = "mypkg"\nversion = "1.0.0"\n')
+
+    config().ignoring("hatchling-backend", " hatch-vcs ").write_to_pyproject(pyproject)
+    reloaded = Config.from_pyproject_path(pyproject)
+
+    assert reloaded.ignore == ["hatchling-backend"]
+    assert reloaded.ignore_reasons == {"hatchling-backend": "hatch-vcs"}
+
+
+def test_no_reasons_means_no_reasons_table(tmp_path):
+    """
+    Verify that writing the config skips the empty `ignore_reasons` table
+    so `setup` doesn't add an empty header to each project.
+    """
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text('[project]\nname = "mypkg"\nversion = "1.0.0"\n')
+
+    config().ignoring("hatchling-backend").write_to_pyproject(pyproject)
+
+    assert "ignore_reasons" not in pyproject.read_text()
+
+
+def test_nothing_ignored_means_no_ignore_key(tmp_path):
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text('[project]\nname = "mypkg"\nversion = "1.0.0"\n')
+
+    config().write_to_pyproject(pyproject)
+
+    assert "ignore" not in pyproject.read_text()
 
 
 def test_a_project_without_a_commands_table_has_no_commands_to_judge(tmp_path):

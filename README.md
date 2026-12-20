@@ -331,7 +331,7 @@ Warnings about the build backend, whatever the build command is:
 | Id                    | Reported when                                                                                                                                 |
 |-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | `hatchling-backend`   | `[build-system]` builds with Hatchling instead of `uv_build`.                                                                                 |
-| `uv-build-pin`        | `build-backend = "uv_build"` with a `requires` entry outside the range Vommit builds against (`uv_build>=0.12.4,<0.13`), or with none at all. |
+| `uv-build-pin`        | `build-backend = "uv_build"` and `requires` lacks Vommit's `uv_build` pin (`uv_build>=0.14.0,<0.15`). |
 | `hatch-build-command` | `commands.build` runs `hatch build`.                                                                                                          |
 
 These are warnings, not refusals; `setup` writes the configuration either way.
@@ -351,6 +351,16 @@ for this project.
 ```toml
 [tool.vommit]
 ignore = ["hatchling-backend", "uv-build-pin"]
+```
+
+When you silence a warning in `setup`, you can enter a reason. Record reasons
+under `ignore_reasons` so maintainers and automated checks can avoid suggesting
+the same change again. An id in `ignore_reasons` silences the warning even if
+you omit it from `ignore`.
+
+```toml
+[tool.vommit.ignore_reasons]
+hatchling-backend = "the version comes from hatch-vcs, which uv_build cannot read"
 ```
 
 `--fix` applies those changes without asking, which is the only way a
@@ -392,6 +402,7 @@ The most useful settings to revisit are:
 | `pypi.enabled`, `pypi.use_keyring`                                              | Control publishing and credential storage.                                                                                            |
 | `commands.clean`, `commands.build`, `commands.publish`, `commands.post_publish` | Define the release pipeline commands.                                                                                                 |
 | `ignore`                                                                        | Silence build checks by id (see [Build checks](#build-checks)).                                                                       |
+| `ignore_reasons`                                                                | Silence build checks by id and record a reason for each.                                                                              |
 | `version_source`                                                                | Name the file holding the version when more than one states it (see [Crates](#crates-cratesio)).                                      |
 
 ## Migrating from python-semantic-release v7
