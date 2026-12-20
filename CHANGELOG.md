@@ -2,6 +2,11 @@
 
 <!-- next-version-placeholder -->
 
+## v0.12.0 (2026-12-20)
+
+### Feature
+* **build:** support reasoned warning ignores
+
 ## v0.11.0 (2026-11-21)
 
 ### Feature
