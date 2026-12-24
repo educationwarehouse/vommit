@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -346,6 +347,23 @@ def test_tag_refuses_to_overwrite(sandbox):
 
     with pytest.raises(VommitError, match="already exists"):
         repo.tag("v1.0.0")
+
+
+def test_tag_is_signed_without_an_editor(sandbox, tmp_path):
+    key = tmp_path / "signing-key"
+    subprocess.run(
+        ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key], check=True
+    )
+    sandbox.git("config", "gpg.format", "ssh")
+    sandbox.git("config", "user.signingKey", str(key))
+    sandbox.git("config", "tag.gpgSign", "true")
+    sandbox.git("config", "core.editor", "false")
+
+    repo = repo_of(sandbox)
+    repo.tag("v1.0.0")
+
+    assert "BEGIN SSH SIGNATURE" in sandbox.git("cat-file", "tag", "v1.0.0").out
+    assert repo.tag_commit("v1.0.0") == repo.head_commit()
 
 
 def test_tag_failure_is_reported(sandbox):

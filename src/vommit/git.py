@@ -394,9 +394,14 @@ class GitRepo:
         if self.ref_exists(f"refs/tags/{name}"):
             raise VommitError(f"Tag '{name}' already exists.")
 
+    def signs_tags(self) -> bool:
+        return self._git("config", "--type=bool", "--get", "tag.gpgSign").out == "true"
+
     def tag(self, name: str) -> None:
         self.ensure_tag_available(name)
-        self._checked("tag", name, action=f"create tag '{name}'")
+        # Git opens an editor for a signed tag without a message
+        message = ["--message", name] if self.signs_tags() else []
+        self._checked("tag", *message, name, action=f"create tag '{name}'")
 
     def push(self, origin: str, branch: str) -> None:
         self._checked("push", origin, branch, action=f"push '{branch}' to '{origin}'")
