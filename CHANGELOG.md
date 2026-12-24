@@ -2,6 +2,11 @@
 
 <!-- next-version-placeholder -->
 
+## v0.12.1 (2026-12-24)
+
+### Fix
+* **git:** create signed tags without opening an editor
+
 ## v0.12.0 (2026-12-20)
 
 ### Feature
